@@ -74,7 +74,7 @@ input, select, button { font: inherit; font-size: 15px; }
 }
 .formulario button { padding: 11px 16px; border-radius: 4px; cursor: pointer; }
 
-.fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 16px; }
 .ficha {
   background:
     repeating-linear-gradient(to bottom, transparent 0 27px, rgba(36, 86, 166, 0.07) 27px 28px),

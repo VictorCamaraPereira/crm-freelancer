@@ -13,7 +13,9 @@ import {
   gerarExemplos,
   moverEtapa,
   ordenarClientes,
+  parseNumeroBR,
   pipelinePorEtapa,
+  sanitizarClientes,
   probabilidadeEtapa,
   registrarContato,
   rotuloEtapa,
@@ -30,7 +32,7 @@ import {
 } from "./crm";
 import { criarAuth, type Usuario } from "./auth";
 
-/** Chave antiga (antes do login): a primeira conta criada herda esses dados. */
+/** Chave antiga (era localStorage): migra pra conta no primeiro login. */
 const CHAVE_LEGADA = "crm-freelancer-v1";
 const auth = criarAuth("crm-freelancer");
 
@@ -94,35 +96,50 @@ export class App {
   protected readonly deHoje = computed(() => followUpsDeHoje(this.clientes(), this.hoje));
   protected readonly esfriando = computed(() => clientesEsfriando(this.clientes(), this.hoje));
 
+  private ultimoSalvo: string | null = null;
+  private timerSalvar: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
-    // Sessão salva neste navegador? Volta direto pro fichário da conta.
+    // Sessão aberta (cookie)? Volta direto pro fichário da conta.
     auth
       .sessaoAtual()
-      .then((u) => {
-        if (u) this.abrirConta(u, false);
+      .then(async (u) => {
+        if (u) await this.abrirConta(u);
       })
-      .catch(() => {
-        /* sem WebCrypto/sessão: fica na tela de entrada */
+      .catch((e) => {
+        this.erroAuth.set(e instanceof Error ? e.message : "Não deu pra conferir tua sessão.");
       });
   }
 
-  /** Abre o fichário DA CONTA: só os clientes dela. Conta nova começa com exemplos. */
-  private abrirConta(u: Usuario, primeiraConta: boolean): void {
-    if (primeiraConta) auth.migrarLegado(u.id, CHAVE_LEGADA);
-    let carregou = false;
-    try {
-      const salvo = localStorage.getItem(auth.chaveDados(u.id));
-      if (salvo) {
-        const lista = JSON.parse(salvo) as Cliente[];
-        if (Array.isArray(lista)) {
-          this.clientes.set(lista);
-          carregou = true;
-        }
+  /**
+   * Abre o fichário DA CONTA a partir do banco (sincroniza entre
+   * aparelhos). Sem dados no servidor + fichas antigas neste navegador
+   * (mesmo e-mail) = migra pra cima. Conta nova começa com exemplos.
+   */
+  private async abrirConta(u: Usuario): Promise<void> {
+    const dados = await auth.carregarDados<Cliente[]>();
+    if (dados) {
+      const lista = sanitizarClientes(dados);
+      if (!lista) throw new Error("Os dados da tua conta vieram estranhos do servidor. Recarrega aí.");
+      this.ultimoSalvo = JSON.stringify(lista);
+      this.clientes.set(lista);
+    } else {
+      const antigos = auth.lerDadosLocaisAntigos(u.email, CHAVE_LEGADA);
+      const listaAntiga = antigos ? sanitizarClientes(antigos.dados) : null;
+      if (antigos && listaAntiga) {
+        await auth.salvarDados(listaAntiga);
+        antigos.limpar();
+        this.ultimoSalvo = JSON.stringify(listaAntiga);
+        this.clientes.set(listaAntiga);
+        this.aviso.set("☁️ Teu fichário que tava só neste navegador subiu pra tua conta — agora sincroniza entre aparelhos.");
+      } else {
+        this.clientes.set(gerarExemplos(this.hoje));
+        this.ultimoSalvo = null;
+        this.usuario.set(u);
+        this.salvar(); // exemplos passam a morar na conta
+        return;
       }
-    } catch {
-      /* dado corrompido: fica o exemplo fictício */
     }
-    if (!carregou) this.clientes.set(gerarExemplos(this.hoje));
     this.usuario.set(u);
   }
 
@@ -131,20 +148,18 @@ export class App {
     this.ocupadoAuth.set(true);
     try {
       if (this.modoAuth() === "cadastrar") {
-        const { usuario: u, primeiraConta } = await auth.cadastrar(
+        const { usuario: u } = await auth.cadastrar(
           this.authForm.nome,
           this.authForm.email,
           this.authForm.senha,
         );
-        this.abrirConta(u, primeiraConta);
+        await this.abrirConta(u);
         this.aviso.set(
-          primeiraConta
-            ? `Conta criada, ${u.nome.split(" ")[0]}! Se já tinha fichas neste navegador, elas vieram pro teu fichário.`
-            : `Conta criada, ${u.nome.split(" ")[0]}! Teu fichário começa com clientes fictícios de exemplo.`,
+          `Conta criada, ${u.nome.split(" ")[0]}! Se já tinha fichas neste navegador com esse e-mail, elas subiram pra tua conta; senão, o fichário começa com clientes fictícios de exemplo.`,
         );
       } else {
         const u = await auth.entrar(this.authForm.email, this.authForm.senha);
-        this.abrirConta(u, false);
+        await this.abrirConta(u);
         this.aviso.set(`Bem-vindo de volta, ${u.nome.split(" ")[0]}! Bora vender, mano.`);
       }
       this.authForm = { nome: "", email: "", senha: "" };
@@ -162,20 +177,27 @@ export class App {
 
   protected async sair(): Promise<void> {
     await auth.sair();
+    this.ultimoSalvo = null;
     this.usuario.set(null);
     this.clientes.set([]);
     this.aviso.set("");
     this.modoAuth.set("entrar");
   }
 
+  /** Salva no banco (debounce) — o dado da conta não mora mais no navegador. */
   private salvar(): void {
-    const u = this.usuario();
-    if (!u) return; // sem conta logada, nada é salvo em chave nenhuma
-    try {
-      localStorage.setItem(auth.chaveDados(u.id), JSON.stringify(this.clientes()));
-    } catch {
-      /* sem espaço/permissão: segue sem salvar */
-    }
+    if (!this.usuario()) return;
+    const payload = JSON.stringify(this.clientes());
+    if (payload === this.ultimoSalvo) return;
+    if (this.timerSalvar) clearTimeout(this.timerSalvar);
+    this.timerSalvar = setTimeout(() => {
+      auth
+        .salvarDados(JSON.parse(payload) as Cliente[])
+        .then(() => { this.ultimoSalvo = payload; })
+        .catch(() =>
+          this.aviso.set("⚠️ Não consegui salvar no servidor agora — confere a internet. A alteração tá na tela e tento de novo na próxima mexida."),
+        );
+    }, 600);
   }
 
   protected situacao(c: Cliente): string {
@@ -187,12 +209,17 @@ export class App {
   }
 
   protected adicionar(): void {
+    const valor = this.form.valorEstimado.trim() === "" ? 0 : parseNumeroBR(this.form.valorEstimado);
+    if (valor === null) {
+      this.aviso.set("Confere o valor aí, mano: usa formato tipo 4.900,00.");
+      return;
+    }
     const novo = {
       nome: this.form.nome,
       empresa: this.form.empresa,
       email: this.form.email,
       telefone: this.form.telefone,
-      valorEstimado: Number(this.form.valorEstimado.replace(",", ".")) || 0,
+      valorEstimado: valor,
       origem: this.form.origem,
     };
     const erros = validarNovoCliente(novo, this.clientes());

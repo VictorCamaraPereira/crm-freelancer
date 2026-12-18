@@ -11,6 +11,8 @@ import {
   gerarExemplos,
   moverEtapa,
   ordenarClientes,
+  parseNumeroBR,
+  sanitizarClientes,
   pipelinePorEtapa,
   probabilidadeEtapa,
   registrarContato,
@@ -198,5 +200,28 @@ describe("exemplos fictícios", () => {
     expect(followUpsDeHoje(ex, HOJE).length).toBeGreaterThan(0);
     expect(clientesEsfriando(ex, HOJE).length).toBeGreaterThan(0);
     expect(totalFechado(ex)).toBeGreaterThan(0);
+  });
+});
+
+describe("regressões da revisão 10x", () => {
+  it("valor pt-BR com milhar não vira 0 em silêncio", () => {
+    expect(parseNumeroBR("4.900,00")).toBe(4900);
+    expect(parseNumeroBR("4.900")).toBe(4900);
+    expect(parseNumeroBR("4900")).toBe(4900);
+    expect(parseNumeroBR("abc")).toBeNull();
+  });
+  it("telefone com +55 vale; e-mail com domínio quebrado não", () => {
+    expect(telefoneValido("+55 11 97777-6666")).toBe(true);
+    expect(emailValido("a@b..com")).toBe(false);
+    expect(emailValido("a@.com")).toBe(false);
+    expect(emailValido("maria@exemplo.com")).toBe(true);
+  });
+  it("follow-up negativo não agenda no passado", () => {
+    expect(registrarContato(cli({}), HOJE, -5).proximoFollowUp).toBe(HOJE);
+  });
+  it("sanitizarClientes filtra ficha corrompida", () => {
+    const ok = cli({});
+    expect(sanitizarClientes([ok, { ...ok, valorEstimado: "muito" }, { ...ok, etapa: "hack" }, null])).toHaveLength(1);
+    expect(sanitizarClientes("lixo")).toBeNull();
   });
 });

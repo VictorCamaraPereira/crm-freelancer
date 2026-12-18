@@ -2,8 +2,8 @@
 
 Projeto de portfólio do Victor: CRM pra quem vende sozinho (freelancer/autônomo)
 não perder cliente por esquecer follow-up. Angular + TypeScript (standalone
-components + signals), clientes **fictícios** de exemplo, tudo salvo só no
-navegador (localStorage), com conta e login locais: cada freelancer
+components + signals), clientes **fictícios** de exemplo, conta e fichas salvas
+no **banco** (Vercel Blob privado, sincroniza entre aparelhos): cada freelancer
   só enxerga os próprios clientes e propostas.
 
 ## O que faz
@@ -46,7 +46,7 @@ Abre http://localhost:4200 no navegador.
 ## Testes e build
 
 ```powershell
-npm.cmd test -- --watch=false   # 44 testes (34 da lógica + 7 de auth/isolamento + 3 do componente)
+npm.cmd test -- --watch=false   # 50 testes (38 da lógica + 5 do cliente da API/migração + 4 do servidor + 3 do componente)
 npm.cmd run build               # build de produção
 ```
 
@@ -67,22 +67,30 @@ src/app/app.css      identidade fichário
 
 ## Limitações honestas
 
-- Demonstração de portfólio: login local (sem backend), sem sincronizar entre aparelhos.
+- Demonstração de portfólio: conta e fichas no Vercel Blob privado (ver seção
+  abaixo), sem recuperação de senha por e-mail.
 - Não envia e-mail/WhatsApp nem integra com calendário — o follow-up é só visual.
 - Probabilidades por etapa são fixas no código; não tem histórico de interações
   (só última data de contato e notas).
 
-## Conta, login e isolamento (auth local)
+## Conta, login e banco (Vercel Blob privado)
 
-- **Criar conta / entrar** com nome, e-mail e senha (mínimo 8 caracteres). A senha
-  nunca é salva em texto puro: fica só o hash **PBKDF2-SHA256** (WebCrypto, salt
-  aleatório por conta, 120 mil iterações) — ver `src/app/auth.ts`.
-- **Sessão com token** aleatório, validade de 7 dias; no registro de sessões fica
-  só o hash do token. "Sair" invalida o token na hora.
-- **Cada conta só vê os próprios dados**: os clientes/propostas do freelancer moram numa chave separada do
-  localStorage por usuário (`crm-freelancer:dados:<id>:v1`). Conta nova começa com os
-  exemplos fictícios; a primeira conta criada neste navegador herda os dados de
-  antes do login (chave antiga é movida e apagada).
-- Limitação honesta: sem backend, contas e dados vivem neste navegador (precisa
-  de localhost/HTTPS pro WebCrypto). Quem tem acesso físico ao navegador lê o
-  localStorage — pra produção de verdade, o próximo passo é um servidor.
+- **Criar conta / entrar** com nome, e-mail e senha (mínimo 8 caracteres). A conta
+  e os clientes e propostas moram num **Vercel Blob privado** conectado ao projeto (mesmo padrão
+  do mini-SIEM/encurtador/uptime): sincroniza entre celular e PC, e limpar o
+  navegador não apaga nada. Token do Blob é injetado pela Vercel — nenhuma
+  credencial no código.
+- Senha nunca em texto puro: **scrypt + salt por conta no servidor**
+  (`api/conta.js`); sessão de 7 dias em **cookie HttpOnly** (no banco fica
+  só o hash do token). "Sair" invalida a sessão na hora.
+- **Cada conta só vê os próprios dados**: o servidor tira o dono da sessão, nunca
+  do corpo da requisição. Conta nova começa com os exemplos fictícios.
+- **Migração sem perda**: quem já tinha conta/dados neste navegador (era
+  localStorage) entra com o **mesmo e-mail** — se o servidor ainda não tem dados
+  pra conta, os dados locais sobem pro banco e as chaves antigas são limpas
+  (ver `src/app/auth.ts`). localStorage não guarda mais conta, sessão nem dado.
+- Limitações honestas: Blob não é banco relacional (duas gravações simultâneas
+  da mesma conta = última escrita vence; escala de verdade pede Postgres), sem
+  recuperação de senha por e-mail, e rodando local sem o token do Blob a API usa
+  memória temporária só pra desenvolver (na Vercel sem store conectado, responde
+  500 em vez de fingir que salvou). Conferir de fora: `GET /api/conta?acao=saude`.

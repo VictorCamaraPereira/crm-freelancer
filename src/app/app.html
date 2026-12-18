@@ -13,17 +13,18 @@
 
   <p class="nota-exemplo">
     ⚠ Conta nova começa com <strong>clientes fictícios</strong> de exemplo (e-mails
-    &#64;exemplo.ficticio). As fichas da tua conta ficam salvas só neste navegador
-    (localStorage).
+    &#64;exemplo.ficticio). As fichas da tua conta ficam salvas no banco e
+    sincronizam entre aparelhos.
   </p>
 
   @if (!usuario()) {
     <section class="cartao-login" [attr.aria-label]="modoAuth() === 'entrar' ? 'Entrar' : 'Criar conta'">
       <h2>{{ modoAuth() === "entrar" ? "Abre teu fichário" : "Cria tua conta de freelancer" }}</h2>
       <p class="login-texto">
-        Cada freelancer tem o próprio fichário: uma conta não enxerga os clientes nem as
-        propostas da outra. A senha fica guardada só como hash com salt (nunca em texto
-        puro), neste navegador, sem servidor.
+        Cada freelancer tem o próprio fichário no banco: uma conta não enxerga os
+        clientes nem as propostas da outra, e tudo sincroniza entre celular e PC. Senha
+        só como hash com salt no servidor. Já tinha conta neste navegador? Entra com o
+        mesmo e-mail que tuas fichas sobem pra conta.
       </p>
       <form class="formulario-login" (ngSubmit)="enviarAuth()">
         @if (modoAuth() === "cadastrar") {
@@ -224,7 +225,7 @@
 
   }
   <footer>
-    Projeto de portfólio do Victor · Angular + TypeScript · contas e clientes salvos só no
-    teu navegador.
+    Projeto de portfólio do Victor · Angular + TypeScript · conta e clientes no banco (Vercel Blob privado),
+    sincronizando entre aparelhos.
   </footer>
 </main>

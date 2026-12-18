@@ -161,7 +161,7 @@ export function registrarContato(c: Cliente, hojeISO: string, followUpEmDias: nu
   return {
     ...c,
     ultimoContato: hojeISO,
-    proximoFollowUp: followUpEmDias === null ? null : somarDias(hojeISO, followUpEmDias),
+    proximoFollowUp: followUpEmDias === null ? null : somarDias(hojeISO, Math.max(0, followUpEmDias)),
   };
 }
 
@@ -207,12 +207,52 @@ export function ordenarClientes(clientes: Cliente[], ordenacao: Ordenacao): Clie
 
 // --- Validação ---------------------------------------------------------------
 export function emailValido(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  // Rótulos do domínio não podem ser vazios: "a@b..com" e "a@.com" não valem.
+  return /^[^\s@.]+(\.[^\s@.]+)*@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(email.trim());
 }
 
 export function telefoneValido(telefone: string): boolean {
-  const digitos = telefone.replace(/\D/g, "");
+  let digitos = telefone.replace(/\D/g, "");
+  if ((digitos.length === 12 || digitos.length === 13) && digitos.startsWith("55")) {
+    digitos = digitos.slice(2); // +55 colado do WhatsApp
+  }
   return digitos.length === 0 || digitos.length === 10 || digitos.length === 11;
+}
+
+/**
+ * Valor do jeito que brasileiro digita: "4.900,00", "4900", "4.900".
+ * null se não der pra entender — nunca vira 0 em silêncio.
+ */
+export function parseNumeroBR(texto: string): number | null {
+  const limpo = texto.trim().replace(/^R\$\s*/i, "").replace(/\s/g, "");
+  if (!limpo) return null;
+  let normalizado: string;
+  if (limpo.includes(",")) normalizado = limpo.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(limpo)) normalizado = limpo.replace(/\./g, "");
+  else normalizado = limpo;
+  if (!/^-?\d+(\.\d+)?$/.test(normalizado)) return null;
+  const valor = Number(normalizado);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+/** Filtra ficha corrompida do storage em vez de quebrar o pipeline. */
+export function sanitizarClientes(valor: unknown): Cliente[] | null {
+  if (!Array.isArray(valor)) return null;
+  const etapas: Etapa[] = ["lead", "conversa", "proposta", "fechado", "perdido"];
+  const dataOk = (d: unknown): d is string =>
+    typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  return valor.filter((c): c is Cliente => {
+    if (typeof c !== "object" || c === null) return false;
+    const x = c as Partial<Cliente>;
+    return typeof x.id === "string" && typeof x.nome === "string"
+      && typeof x.empresa === "string" && typeof x.email === "string"
+      && typeof x.telefone === "string" && typeof x.origem === "string"
+      && typeof x.notas === "string"
+      && etapas.includes(x.etapa as Etapa)
+      && typeof x.valorEstimado === "number" && Number.isFinite(x.valorEstimado)
+      && dataOk(x.ultimoContato)
+      && (x.proximoFollowUp === null || dataOk(x.proximoFollowUp));
+  });
 }
 
 export interface NovoCliente {

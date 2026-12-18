@@ -16,6 +16,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@vercel/blob": "^3.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -28,5 +29,5 @@
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   },
-  "description": "CRM simples pra freelancer em Angular + TypeScript: funil, pipeline ponderado, follow-up e cliente esfriando. Clientes fictícios, só no navegador."
+  "description": "CRM simples pra freelancer em Angular + TypeScript: funil, pipeline ponderado, follow-up e cliente esfriando. Clientes fictícios de exemplo; conta e dados no banco (Vercel Blob privado)."
 }
