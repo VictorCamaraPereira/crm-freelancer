@@ -1,0 +1,150 @@
+/* Identidade: fichário de escritório/papelaria — papel pautado, tinta azul de
+   caneta, abas coloridas de fichário por etapa, carimbo. Nada de neon. */
+.pagina { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; }
+
+.cabecalho {
+  display: flex; justify-content: space-between; gap: 20px; align-items: flex-start;
+  border-bottom: 3px double #2456a6; padding-bottom: 16px;
+}
+.selo { letter-spacing: 0.22em; font-size: 12px; color: #2456a6; font-weight: 700; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 52px); margin: 6px 0; color: #1d3557; line-height: 1.05; }
+.subtitulo { margin: 0; font-size: 16.5px; max-width: 640px; color: #3c4a5a; }
+.carimbo {
+  border: 3px solid #b3372a; color: #b3372a; border-radius: 6px; padding: 8px 14px;
+  font-weight: 800; letter-spacing: 0.14em; text-align: center; transform: rotate(5deg);
+  opacity: 0.85; font-size: 14px; flex-shrink: 0; margin-top: 10px;
+}
+
+.nota-exemplo {
+  background: #fff6d8; border: 1px dashed #c9a227; padding: 10px 14px; border-radius: 4px;
+}
+
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; margin: 18px 0; }
+.cartao {
+  background: #fff; border: 1px solid #cfd8e3; border-top: 4px solid #2456a6;
+  padding: 14px 16px; border-radius: 4px; box-shadow: 2px 2px 0 rgba(29, 53, 87, 0.1);
+}
+.cartao span { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #5a6b7d; }
+.cartao strong { font-size: 26px; color: #1d3557; }
+.cartao small { display: block; color: #5a6b7d; }
+.cartao.alerta { border-top-color: #b3372a; }
+.cartao.alerta strong { color: #b3372a; }
+
+/* Abas do fichário */
+.funil { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; margin-bottom: 16px; }
+.aba {
+  border: 1.5px solid #cfd8e3; border-bottom: none; border-radius: 10px 10px 0 0;
+  padding: 10px 16px 12px; cursor: pointer; font: inherit; text-align: left;
+  background: #e8edf3; color: #1d3557; min-width: 150px;
+}
+.aba span { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.aba strong { font-size: 24px; }
+.aba small { display: block; color: #5a6b7d; }
+.aba.ativa { background: #fff; box-shadow: 0 -3px 0 currentColor inset; }
+.aba-lead { border-top: 5px solid #8a97a5; }
+.aba-conversa { border-top: 5px solid #2456a6; }
+.aba-proposta { border-top: 5px solid #c9a227; }
+.aba-fechado { border-top: 5px solid #2e7d46; }
+.aba-perdido { border-top: 5px solid #b3372a; }
+
+.aviso { background: #e3efdd; border-left: 5px solid #2e7d46; padding: 10px 14px; }
+
+.ferramentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+input, select, button { font: inherit; font-size: 15px; }
+.ferramentas input[type="search"] {
+  flex: 1 1 280px; padding: 10px 12px; border: 1.5px solid #cfd8e3; border-radius: 4px; background: #fff;
+}
+.ferramentas select, .ferramentas button {
+  padding: 10px 12px; border: 1.5px solid #cfd8e3; border-radius: 4px; background: #fff; cursor: pointer;
+}
+.botao-principal {
+  background: #2456a6 !important; color: #fff !important; border-color: #2456a6 !important; font-weight: 700;
+}
+.botao-principal:hover { background: #1a4079 !important; }
+
+.formulario {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+  background: #fff; border: 1px solid #cfd8e3; padding: 16px; border-radius: 4px;
+  margin-bottom: 16px; align-items: end;
+}
+.formulario label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.formulario .larga { grid-column: span 2; }
+.formulario input, .formulario select {
+  padding: 9px 11px; border: 1.5px solid #cfd8e3; border-radius: 4px; background: #fdfefe;
+}
+.formulario button { padding: 11px 16px; border-radius: 4px; cursor: pointer; }
+
+.fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.ficha {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(36, 86, 166, 0.07) 27px 28px),
+    #fff;
+  border: 1px solid #cfd8e3; border-left: 8px solid #8a97a5; border-radius: 4px;
+  padding: 16px; box-shadow: 2px 3px 0 rgba(29, 53, 87, 0.1);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.ficha-conversa { border-left-color: #2456a6; }
+.ficha-proposta { border-left-color: #c9a227; }
+.ficha-fechado { border-left-color: #2e7d46; }
+.ficha-perdido { border-left-color: #b3372a; opacity: 0.72; }
+.ficha-topo { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ficha h3 { margin: 0; font-size: 20px; color: #1d3557; }
+.ficha small { color: #5a6b7d; }
+.etiqueta {
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; padding: 4px 9px;
+  border-radius: 999px; border: 1.5px solid; white-space: nowrap; text-transform: uppercase;
+}
+.etiqueta-lead { color: #5a6b7d; border-color: #8a97a5; background: #eef1f4; }
+.etiqueta-conversa { color: #2456a6; border-color: #2456a6; background: #e3ecfa; }
+.etiqueta-proposta { color: #8a6b12; border-color: #c9a227; background: #fff6d8; }
+.etiqueta-fechado { color: #fff; border-color: #2e7d46; background: #2e7d46; }
+.etiqueta-perdido { color: #b3372a; border-color: #b3372a; background: #f9e2dc; }
+.valor { font-size: 26px; font-weight: 800; color: #1d3557; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.contato { margin: 0; color: #3c4a5a; font-size: 14px; word-break: break-all; }
+.notas { margin: 0; font-style: italic; color: #2456a6; }
+.datas { display: grid; gap: 3px; font-size: 13.5px; color: #5a6b7d; margin-top: auto; }
+.followup-vencido { color: #b3372a; font-weight: 800; }
+.followup-hoje { color: #8a6b12; font-weight: 800; }
+.acoes { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.acoes button {
+  padding: 8px 12px; border: 1.5px solid #cfd8e3; border-radius: 4px;
+  background: #eef1f4; cursor: pointer; color: #1d3557;
+}
+.vazio { font-style: italic; color: #5a6b7d; }
+
+footer { margin-top: 28px; text-align: center; font-style: italic; color: #5a6b7d; }
+
+/* Entrada / conta — mesma cara de fichário: papel pautado, tinta azul, aba. */
+.cartao-login {
+  max-width: 480px; margin: 34px auto 0; background:
+    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(36, 86, 166, 0.07) 27px 28px),
+    #fff;
+  border: 1px solid #cfd8e3; border-top: 5px solid #2456a6; border-radius: 4px;
+  padding: 24px; box-shadow: 3px 3px 0 rgba(29, 53, 87, 0.12);
+}
+.cartao-login h2 { margin: 0 0 10px; color: #1d3557; font-size: 24px; }
+.login-texto { color: #3c4a5a; margin: 0 0 16px; }
+.formulario-login { display: grid; gap: 12px; }
+.formulario-login label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.formulario-login input {
+  padding: 10px 12px; border: 1.5px solid #cfd8e3; border-radius: 4px; background: #fdfefe;
+}
+.formulario-login .botao-principal { padding: 12px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+.formulario-login .botao-principal:disabled { opacity: 0.6; cursor: wait; }
+.erro-auth {
+  margin: 0; background: #f9e2dc; border-left: 5px solid #b3372a; padding: 10px 14px;
+}
+.alternar-auth {
+  margin-top: 16px; width: 100%; background: transparent; border: none;
+  color: #2456a6; font-weight: 700; text-decoration: underline; padding: 6px; cursor: pointer;
+}
+.alternar-auth:hover { background: #e3ecfa; }
+.barra-usuario {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  flex-wrap: wrap; background: #e3efdd; border: 1px solid #2e7d46;
+  padding: 9px 14px; border-radius: 4px; margin: 16px 0 0;
+}
+.barra-usuario button {
+  padding: 6px 14px; border: 1.5px solid #cfd8e3; border-radius: 4px;
+  background: #fff; cursor: pointer; font-weight: 700; color: #1d3557;
+}

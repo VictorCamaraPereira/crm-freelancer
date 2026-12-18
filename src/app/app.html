@@ -1,0 +1,230 @@
+<main class="pagina">
+  <header class="cabecalho">
+    <div>
+      <p class="selo">ESCRITÓRIO · FICHÁRIO DE CLIENTES</p>
+      <h1>Fichário do Freelancer</h1>
+      <p class="subtitulo">
+        CRM simples pra quem vende sozinho: quem é lead, quem recebeu proposta, quem tá
+        esfriando e quanto tem no pipeline — sem perder follow-up.
+      </p>
+    </div>
+    <div class="carimbo" aria-hidden="true">CLIENTES<br />FICTÍCIOS</div>
+  </header>
+
+  <p class="nota-exemplo">
+    ⚠ Conta nova começa com <strong>clientes fictícios</strong> de exemplo (e-mails
+    &#64;exemplo.ficticio). As fichas da tua conta ficam salvas só neste navegador
+    (localStorage).
+  </p>
+
+  @if (!usuario()) {
+    <section class="cartao-login" [attr.aria-label]="modoAuth() === 'entrar' ? 'Entrar' : 'Criar conta'">
+      <h2>{{ modoAuth() === "entrar" ? "Abre teu fichário" : "Cria tua conta de freelancer" }}</h2>
+      <p class="login-texto">
+        Cada freelancer tem o próprio fichário: uma conta não enxerga os clientes nem as
+        propostas da outra. A senha fica guardada só como hash com salt (nunca em texto
+        puro), neste navegador, sem servidor.
+      </p>
+      <form class="formulario-login" (ngSubmit)="enviarAuth()">
+        @if (modoAuth() === "cadastrar") {
+          <label>
+            Teu nome
+            <input required autocomplete="name" [(ngModel)]="authForm.nome" name="authNome" placeholder="Ex.: Victor Freelancer" />
+          </label>
+        }
+        <label>
+          E-mail
+          <input required type="email" autocomplete="email" [(ngModel)]="authForm.email" name="authEmail" placeholder="voce@exemplo.com" />
+        </label>
+        <label>
+          Senha
+          <input
+            required
+            type="password"
+            [attr.autocomplete]="modoAuth() === 'cadastrar' ? 'new-password' : 'current-password'"
+            [(ngModel)]="authForm.senha"
+            name="authSenha"
+            [placeholder]="modoAuth() === 'cadastrar' ? 'pelo menos 8 caracteres' : 'tua senha'"
+          />
+        </label>
+        @if (erroAuth()) {
+          <p class="erro-auth" role="alert">{{ erroAuth() }}</p>
+        }
+        <button type="submit" class="botao-principal" [disabled]="ocupadoAuth()">
+          {{ ocupadoAuth() ? "Conferindo…" : modoAuth() === "entrar" ? "Entrar no fichário" : "Criar conta e abrir o fichário" }}
+        </button>
+      </form>
+      <button type="button" class="alternar-auth" (click)="alternarModoAuth()">
+        {{ modoAuth() === "entrar" ? "Primeira vez aqui? Cria tua conta" : "Já tem conta? Entra aí" }}
+      </button>
+    </section>
+  } @else {
+  <p class="barra-usuario">
+    <span>
+      Fichário de <strong>{{ usuario()?.nome }}</strong> ({{ usuario()?.email }}) — só esta
+      conta vê estes clientes.
+    </span>
+    <button type="button" (click)="sair()">Sair</button>
+  </p>
+
+  <section class="resumo" aria-label="Resumo do pipeline">
+    <div class="cartao">
+      <span>Pipeline aberto</span>
+      <strong>{{ formatarBRL(bruto()) }}</strong>
+      <small>ponderado pela chance: {{ formatarBRL(ponderado()) }}</small>
+    </div>
+    <div class="cartao">
+      <span>Já fechado</span>
+      <strong>{{ formatarBRL(fechado()) }}</strong>
+      <small>ticket médio {{ formatarBRL(ticket()) }}</small>
+    </div>
+    <div class="cartao">
+      <span>Conversão</span>
+      <strong>{{ conversao() }}%</strong>
+      <small>fechados ÷ decididos</small>
+    </div>
+    <div class="cartao" [class.alerta]="vencidos().length > 0">
+      <span>Follow-up</span>
+      <strong>{{ vencidos().length }} vencido(s)</strong>
+      <small>{{ deHoje().length }} pra hoje · {{ esfriando().length }} esfriando</small>
+    </div>
+  </section>
+
+  <section class="funil" aria-label="Funil por etapa">
+    @for (resumo of pipeline(); track resumo.etapa) {
+      <button
+        type="button"
+        class="aba aba-{{ resumo.etapa }}"
+        [class.ativa]="etapaFiltro() === resumo.etapa"
+        (click)="etapaFiltro.set(etapaFiltro() === resumo.etapa ? 'todas' : resumo.etapa)"
+      >
+        <span>{{ rotuloEtapa(resumo.etapa) }}</span>
+        <strong>{{ resumo.quantidade }}</strong>
+        <small>{{ formatarBRL(resumo.valor) }} · {{ probabilidadeEtapa(resumo.etapa) }}%</small>
+      </button>
+    }
+  </section>
+
+  @if (aviso()) {
+    <p class="aviso" role="status">{{ aviso() }}</p>
+  }
+
+  <section class="ferramentas">
+    <input
+      type="search"
+      placeholder="Buscar cliente, empresa ou origem… (sem acento funciona)"
+      [ngModel]="busca()"
+      (ngModelChange)="busca.set($event)"
+      aria-label="Buscar cliente"
+    />
+    <select
+      [ngModel]="ordenacao()"
+      (ngModelChange)="ordenacao.set($event)"
+      aria-label="Ordenar fichas"
+    >
+      <option value="followup">Ordenar: follow-up mais urgente</option>
+      <option value="valor-desc">Ordenar: maior valor</option>
+      <option value="contato-antigo">Ordenar: contato mais antigo</option>
+      <option value="nome">Ordenar: nome</option>
+    </select>
+    <button type="button" class="botao-principal" (click)="mostrarForm.set(!mostrarForm())">
+      {{ mostrarForm() ? "Fechar" : "+ Nova ficha" }}
+    </button>
+    <button type="button" (click)="restaurarExemplo()">Restaurar exemplo</button>
+  </section>
+
+  @if (mostrarForm()) {
+    <form class="formulario" (ngSubmit)="adicionar()">
+      <label>
+        Nome
+        <input required [(ngModel)]="form.nome" name="nome" placeholder="Ex.: Maria Exemplo" />
+      </label>
+      <label>
+        Empresa
+        <input [(ngModel)]="form.empresa" name="empresa" placeholder="Ex.: Loja Exemplo" />
+      </label>
+      <label>
+        E-mail
+        <input [(ngModel)]="form.email" name="email" placeholder="maria@exemplo.ficticio" />
+      </label>
+      <label>
+        Telefone / WhatsApp
+        <input [(ngModel)]="form.telefone" name="telefone" placeholder="(11) 97777-6666" />
+      </label>
+      <label>
+        Valor estimado (R$)
+        <input [(ngModel)]="form.valorEstimado" name="valor" inputmode="decimal" placeholder="4900" />
+      </label>
+      <label>
+        Origem
+        <select [(ngModel)]="form.origem" name="origem">
+          <option>Indicação</option>
+          <option>Instagram</option>
+          <option>WhatsApp</option>
+          <option>Site</option>
+          <option>Prospecção</option>
+          <option>Outro</option>
+        </select>
+      </label>
+      <label class="larga">
+        Notas
+        <input [(ngModel)]="form.notas" name="notas" placeholder="O que ele quer, prazo, contexto…" />
+      </label>
+      <button type="submit" class="botao-principal">Criar ficha (lead novo)</button>
+    </form>
+  }
+
+  <section class="fichas" aria-label="Fichas de clientes">
+    @if (visiveis().length === 0) {
+      <p class="vazio">Nenhuma ficha com esse filtro. Clica numa aba do funil pra limpar, mano.</p>
+    }
+    @for (c of visiveis(); track c.id) {
+      <article class="ficha ficha-{{ c.etapa }}">
+        <div class="ficha-topo">
+          <div>
+            <h3>{{ c.nome }}</h3>
+            <small>{{ c.empresa }} · via {{ c.origem }}</small>
+          </div>
+          <span class="etiqueta etiqueta-{{ c.etapa }}">{{ rotuloEtapa(c.etapa) }}</span>
+        </div>
+
+        <p class="valor">{{ formatarBRL(c.valorEstimado) }}</p>
+        <p class="contato">{{ c.email }} · {{ c.telefone }}</p>
+        @if (c.notas) {
+          <p class="notas">“{{ c.notas }}”</p>
+        }
+
+        <div class="datas">
+          <span>Último contato: {{ formatarDataBR(c.ultimoContato) }} ({{ semContato(c) }}d atrás)</span>
+          <span class="followup followup-{{ situacao(c) }}">
+            @switch (situacao(c)) {
+              @case ("vencido") { ⚠ follow-up vencido: {{ formatarDataBR(c.proximoFollowUp) }} }
+              @case ("hoje") { 📌 follow-up HOJE }
+              @case ("futuro") { follow-up: {{ formatarDataBR(c.proximoFollowUp) }} }
+              @case ("sem-data") { sem follow-up marcado }
+              @default { encerrado }
+            }
+          </span>
+        </div>
+
+        <div class="acoes">
+          @if (c.etapa !== "fechado" && c.etapa !== "perdido") {
+            <button type="button" class="botao-principal" (click)="avancar(c)">
+              Avançar etapa →
+            </button>
+            <button type="button" (click)="contatei(c)">Contatei hoje</button>
+            <button type="button" (click)="mover(c, 'perdido')">Perdi</button>
+          } @else {
+            <button type="button" (click)="mover(c, 'conversa')">Reabrir conversa</button>
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  }
+  <footer>
+    Projeto de portfólio do Victor · Angular + TypeScript · contas e clientes salvos só no
+    teu navegador.
+  </footer>
+</main>

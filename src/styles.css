@@ -1,0 +1,9 @@
+/* Base global — identidade fichário de escritório (detalhes em app/app.css) */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #eef1f4;
+  color: #243447;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
