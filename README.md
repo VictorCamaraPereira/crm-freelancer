@@ -1,7 +1,7 @@
 # Fichário do Freelancer — CRM simples
 
-Projeto de portfólio do Victor: CRM pra quem vende sozinho (freelancer/autônomo)
-não perder cliente por esquecer follow-up. Angular + TypeScript (standalone
+Projeto de portfólio: CRM para quem vende sozinho (freelancer/autônomo)
+não perder cliente por esquecer o follow-up. Angular + TypeScript (standalone
 components + signals), clientes **fictícios** de exemplo, conta e fichas salvas
 no **banco** (Vercel Blob privado, sincroniza entre aparelhos): cada freelancer
   só enxerga os próprios clientes e propostas.
@@ -22,7 +22,7 @@ no **banco** (Vercel Blob privado, sincroniza entre aparelhos): cada freelancer
   DDD, valor não-negativo, origem e notas.
 - **Busca sem acento** e ordenação por urgência de follow-up, valor, contato
   mais antigo ou nome.
-- **Persistência local** + restaurar exemplos fictícios.
+- **Dados salvos na conta** (banco) + restaurar exemplos fictícios.
 
 ## Identidade visual
 
@@ -32,7 +32,7 @@ Nada de neon futurista.
 
 ## Como rodar
 
-Pré-requisito: Node.js 20+ (no PC do Victor já tem).
+Pré-requisito: Node.js 20+ (já instalado no PC usado no desenvolvimento).
 
 ```powershell
 cd C:\Users\joaov\Desktop\Projetos-Victor\CRM-Freelancer
@@ -40,8 +40,8 @@ npm.cmd install
 npm.cmd start
 ```
 
-Abre http://localhost:4200 no navegador.
-(`npm.cmd` porque o PowerShell dele bloqueia o `npm.ps1`.)
+Abra http://localhost:4200 no navegador.
+(`npm.cmd` porque o PowerShell dessa máquina bloqueia o `npm.ps1`.)
 
 ## Testes e build
 
@@ -87,10 +87,10 @@ src/app/app.css      identidade fichário
   do corpo da requisição. Conta nova começa com os exemplos fictícios.
 - **Migração sem perda**: quem já tinha conta/dados neste navegador (era
   localStorage) entra com o **mesmo e-mail** — se o servidor ainda não tem dados
-  pra conta, os dados locais sobem pro banco e as chaves antigas são limpas
+  para a conta, os dados locais sobem para o banco e as chaves antigas são limpas
   (ver `src/app/auth.ts`). localStorage não guarda mais conta, sessão nem dado.
 - Limitações honestas: Blob não é banco relacional (duas gravações simultâneas
   da mesma conta = última escrita vence; escala de verdade pede Postgres), sem
   recuperação de senha por e-mail, e rodando local sem o token do Blob a API usa
-  memória temporária só pra desenvolver (na Vercel sem store conectado, responde
+  memória temporária só para desenvolver (na Vercel sem store conectado, responde
   500 em vez de fingir que salvou). Conferir de fora: `GET /api/conta?acao=saude`.
